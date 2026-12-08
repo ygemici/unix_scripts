@@ -9,12 +9,12 @@
 ############ # pvs ciktisi default "G"(gigabyte) formatinda geliyor !!
 
 #22-08-2023 # [new] parametresi gelistirildi..
-#24-08-2023 # bazı düzeltme ve gelistirmeler yapıldı.. ( 1 GB (0.1 GB e kadar) altındaki alan extend ozelligi vs .. )
+#24-08-2023 # bazi duzeltme ve gelistirmeler yapildi.. ( 1 GB (0.1 GB e kadar) altindaki alan extend ozelligi vs .. )
 
 #04-12-2023 # [new] parametresi gelistirildi.. xfs/ext4 mkfs destegi..
 
 #24-01-2025 # striped VG ler icin [ext] parametresi destegi eklendi..
-#29-06-2025 # nvme disk extend desteği eklendi..
+#29-06-2025 # nvme disk extend destegi eklendi..
 
 #08-11-2025 # striped VG ler icin [new] parametresi destegi eklendi..
 
@@ -27,26 +27,26 @@ help() {
 printit 40
 echo "Yucel Gemici - LV disk extend uygulamasi"
 printit 40
-echo "Ornek kullanim : ./$0 [sdxx] [VG] [ext] (s='size') "
+echo "Ornek kullanim : ./${0##*/} [sdxx] [VG] [ext] (s='size') "
 
 # Bir disk bir VG e atanabildigine gore disk ismini(sdx) ogrenmek [vgextend] islemleri icin YETERLI olacaktir.
-echo "Ornek kullanim : ./$0 [sdxx] [VG] [ext] "
-echo "Ornek kullanim : ./$0 [sdxx] [VG] [new] "
+echo "Ornek kullanim : ./${0##*/} [sdxx] [VG] [ext] "
+echo "Ornek kullanim : ./${0##*/} [sdxx] [VG] [new] "
 
 # Bir VG icinde birden fazla LV device varsa extend edilecek LV device isminin elle girilmesi gerekecektir.
-echo "Ornek kullanim : ./$0 [sdxx] [VG] [LV] [ext] "
+echo "Ornek kullanim : ./${0##*/} [sdxx] [VG] [LV] [ext] "
 
 # Yeni disk ekleme islemlerinde VG bilgisi zorunludur.
-echo "Ornek kullanim : ./$0 [sdxx] [VG] [LV] [new] "
+echo "Ornek kullanim : ./${0##*/} [sdxx] [VG] [LV] [new] "
 
-# new bilgisi verilmemise ilgili diskin zaten bir VG icinde oldugu ve bu VG icin size extend islemlerinin yapılacagi varsayilacaktir..
-# new bilgisi verilmise ilgili diskin yeni bir disk oldugu ve ilgili VG icin extend islemlerinin yapılacagi varsayilacaktir..
+# new bilgisi verilmemise ilgili diskin zaten bir VG icinde oldugu ve bu VG icin size extend islemlerinin yapilacagi varsayilacaktir..
+# new bilgisi verilmise ilgili diskin yeni bir disk oldugu ve ilgili VG icin extend islemlerinin yapilacagi varsayilacaktir..
 # new bilgisi ile yeni bir LV device 'size' buyuklugunde olusturulabilir..
 
 # not : sdb -> sdb2 gibi partition bilgileri duzenlemek icin "cloud-utils-growpart" icinde yer alan growpart uygulamasi kullanilmalidir"
 
 # not : Sisteme yeni eklenilen bir diskin var olan bir VG icine eklenmesi asamasi 2 adimda yapilabilir :
-# ./$0 [sdxx] [VG] [LV] [new] && ./$0 [sdxx] [VG] [LV] [ext]
+# ./${0##*/} [sdxx] [VG] [LV] [new] && ./${0##*/} [sdxx] [VG] [LV] [ext]
 
 
 ### STRIPE new ###
@@ -64,12 +64,18 @@ echo "Ornek kullanim : ./$0 [sdxx] [VG] [LV] [new] "
 ### STRIPE ext ###
 # Var olan "lv_layout -> Stripe" set ise bu [VG] icin sadece extend islemleri yapilabilir ..
 # Daha onceden Stripe [VG-striped] e dahil edilmis diskler extend edilemez ...
-# ./$0 [sdb] [sdc] [sdd] [sde] [VG_striped] [ext]
+# ./${0##*/} [sdb] [sdc] [sdd] [sde] [VG_striped] --striped [ext]
 
-# Stripe disk extend islemlerinde ayni sayida x disk bilgisi ( ör: "4" ) ve aktif bir [VG-striped] bilgisi zorunludur. !!
-echo "Ornek kullanim : ./$0 [sdxx1] [sdxx2] [sdxx3] [sdxx4] [VG_striped] [[s]triped] [ext] "
+# Stripe disk extend islemlerinde ayni sayida x disk bilgisi ( or: "4" ) ve aktif bir [VG-striped] bilgisi zorunludur. !!
+echo "Ornek kullanim : ./${0##*/} [sdxx1] [sdxx2] [sdxx3] [sdxx4] [VG_striped] [LV] --striped [ext] "
 
-echo "Ornek kullanim : ./$0 [sdxx1] [sdxx2] [sdxx3] [sdxx4] [VG_striped] [[s]triped] [new] "
+echo "Ornek kullanim : ./${0##*/} [sdxx1] [sdxx2] [sdxx3] [sdxx4] [VG_striped] [LV] --striped [new] "
+
+### RAID1 ###
+# new : x2 disk -> 2 leg (-m 1) , x3 disk -> 3 leg (-m 2) ...
+# ext : leg sayisi kadar YENI disk verilmelidir (her leg yeni alanini farkli bir diskten alir)
+echo "Ornek kullanim : ./${0##*/} [sdxx1] [sdxx2] [VG_raid1] [LV] --raid1 [new] "
+echo "Ornek kullanim : ./${0##*/} [sdxx1] [sdxx2] [VG_raid1] [LV] --raid1 [ext] "
 
 printit 40
 }
@@ -93,7 +99,7 @@ fi
 
 # 1. Ctrl-C (SIGINT) Yakalayici (Trap) Fonksiyonu
 trap_check() {
-    echo -e "\n\n[IPTAL] Islem kullanici tarafindan kesildi! Hicbir degisiklik yapilmadi.\n"
+    echo -e "\n\n[IPTAL] Islem kullanici tarafindan kesildi! O ana kadar yapilan LVM degisikliklerini (pvs/vgs/lvs) kontrol edin.\n"
     exit 1
 }
 
@@ -118,6 +124,30 @@ echo
 
 
 
+disk_sig_check() {
+[ -z "$lsblkok" ] && lsblkchk
+## Disk uzerinde partition / alt device var mi ?
+if [ "$lsblkok" -eq 1 ] ; then
+childc=$(lsblk -n -o NAME "$devdisk" 2>/dev/null|wc -l)
+if [ "$childc" -gt 1 ] ; then
+echo "[$disk] diski uzerinde partition/alt device(lar) bulunuyor.. [PV] diski olarak kullanilamaz !! "
+lsblk "$devdisk"
+errormsg
+fi
+fi
+
+## Disk uzerinde herhangi bir imza (fs/partition table/raid/lvm) var mi ? (wipefs sadece listeleme yapar)
+if which wipefs &>/dev/null ; then
+sigx=$(wipefs "$devdisk" 2>/dev/null|awk 'NR>1')
+if [ ! -z "$sigx" ] ; then
+echo "[$disk] diski uzerinde mevcut bir imza (filesystem/partition table/raid/lvm) bulundu.. [PV] diski olarak kullanilamaz !! "
+wipefs "$devdisk" 2>/dev/null
+errormsg
+fi
+fi
+}
+
+
 pvfscheck() {
 pvcreteis=0
 [ ! -z "$1" ] && [ $1 == "new" ] && pvcreteis=1 || pvcreteis=0
@@ -126,13 +156,11 @@ echo "[$disk] diski bir [PV] diski olarak gorunmuyor.. !!"
 echo "[$disk] disk bilgisi kullanilarak yeni bir [PV] diski olusturulacak ... "
 sleep 2
 
-fsx=$(file -sL "$devdisk"|awk -F'[:,;(]' '{print $2}'|awk -F";" '{print $1}')
-case $fsx in
-*boot*)echo "[$disk] diski ('boot sector') iceriyor.. [PV] diski olarak kullanilamaz !! " ; errormsg
-;;
-*no*read*|*cannot*|*error*)echo "[$disk] disk ('okuma/yazma') hatasi !! " ; errormsg
-;;
-*data*) echo "[$disk] diski uzerinde yeni bir [PV] diski olusturuluyor ... "
+disk_sig_check
+
+fsx=$(file -sbL "$devdisk" 2>/dev/null)
+case "$fsx" in
+data) echo "[$disk] diski uzerinde yeni bir [PV] diski olusturuluyor ... "
 echo "[$disk] diski uzerindeki TUM VERILER KAYBOLACAK !!! "
 sleep 3
 echo -e "\n-> [pvcreate] islemini kesmek icin 'Ctrl-C' tuslarini kullanabilirsiniz !! "
@@ -141,9 +169,13 @@ sleep 3
 [ $pvcreteis -eq 1 ] && pvcreatex || echo "[pvcreate] islemleri [ext] mode da yapilamiyor !! "
 echo
 ;;
+*boot*)echo "[$disk] diski ('boot sector') iceriyor.. [PV] diski olarak kullanilamaz !! " ; errormsg
+;;
+*[Nn]o*read*|*cannot*|*error*|*ERROR*)echo "[$disk] disk ('okuma/yazma') hatasi !! " ; errormsg
+;;
 *swap*)echo "[$disk] diski ('swap alani') iceriyor.. [PV] diski olarak kullanilamaz !! " ; errormsg
 ;;
-*)echo "[$disk] diski uzerinde bir filesystem bilgisi olabilir !! "
+*)echo "[$disk] diski uzerinde bir filesystem/imza bilgisi bulunuyor -> [ $fsx ] .. [PV] diski olarak kullanilamaz !! " ; errormsg
 ;;
 esac
 }
@@ -238,7 +270,7 @@ if [ -z "$pvc" ] ; then
 ## ext parametresinde pvcreate yapilmamasi daha mantikli olur ##
 #pvfscheck
 printit 30
-[[ $ispvalready -ne 1 ]] && echo "[./$0 $disk VG (LV) new] komutu ile yeni bir [PV] olusturabilirsiniz.. "
+[[ $ispvalready -ne 1 ]] && echo "[./${0##*/} $disk VG (LV) new] komutu ile yeni bir [PV] olusturabilirsiniz.. "
 errormsg
 fi
 
@@ -255,8 +287,8 @@ fi
 fi
 
 echo "[$disk] diski uzerinde [$vgx] isminde bir [VG] bilgisi bulunamadi !!! "
-sleep 1
-vguess "$devdisk"
+[ ! -z "$vgdskn" ] && echo "->> [$disk] diski [$vgdskn] isimli [VG] icinde yer aliyor. Dogru [VG] bilgisi ile tekrar calistirin !! "
+errormsg
 fi
 
 
@@ -285,7 +317,7 @@ case "$2" in
 #errormsg
 #fi
 "new") vgcc=$1
-isanothervg=$(pvs|awk -v a=$vgcc '$2==a{print $1}'|grep -v $devdisk)
+isanothervg=$(pvs|awk -v a=$vgcc '$2==a{print $1}'|grep -v -x "$devdisk")
 if [ ! -z "$isanothervg" ] ; then
 isanothervgc=$(echo "$isanothervg"|awk 'END{print NR}')
 [[ $isanothervgc -gt 1 ]] && mess1="diskler" || mess1="disk"
@@ -407,6 +439,15 @@ echo "CHANGED: partition=1 start=2048 old: size=419428352 end=419430400 new: siz
 }
 
 
+grow_parent() {
+case "$1" in
+*nvme*|*mmcblk*) echo "$1"|sed 's/p[0-9]\+$//' ;;
+/dev/mapper/*) echo "$1"|sed 's/p\?[0-9]\+$//' ;;
+*) echo "$1"|sed 's/[0-9]\+$//' ;;
+esac
+}
+
+
 ###lsblk onemli
 lsblkchk() {
 ((lsblkc++))
@@ -461,7 +502,7 @@ fi
 lsblk_free_pre() {
 dsk=$1
 #GiB cinsinden
-rawsize_p=$(lsblk -b $dsk |awk '/ 8:/{print $4/1073741824}'|awk 'NR==1{x=$1}NR>1{px+=$1}END{printf "%.2f",(x-px)}')
+rawsize_p=$(lsblk -b -n -r -o SIZE,TYPE "$dsk" 2>/dev/null|awk 'NR==1{x=$1}NR>1&&$2=="part"{px+=$1}END{if(NR)printf "%.2f",(x-px)/1073741824}')
 #rawsize_f=$(echo "$rawsize_p"|sed 's/[^0-9\.]//g')
 if [ ! -z $rawsize_p ] ; then
 rawsize_f=$rawsize_p
@@ -543,7 +584,7 @@ else
 fi
 [[ -z "$FREE_RAW" ]] && FREE_RAW="Mevcut"
 [[ ! -z "$diskdevx" ]] && grow_devdisk="$diskdevx" || grow_devdisk="$devdisk"
-grow_devdiskp=$(echo $grow_devdisk|sed 's/[0-9]\+$//')
+grow_devdiskp=$(grow_parent "$grow_devdisk")
 [[ ! -z "$freerawgib" ]] && \
 echo "[ growpart $grow_devdiskp $diskprt ] komutu ile bu ( $freerawgib Gib ) $FREE_RAW RAW alani [$disk] partitiona aktarmayi deneyebilirsiniz .. " || \
 echo "[ growpart $grow_devdiskp $diskprt ] komutu ile bu $FREE_RAW RAW alani [$disk] partitiona aktarmayi deneyebilirsiniz .. "
@@ -607,7 +648,7 @@ sleep 1
 if [ $lsblkok -eq 1 ] ; then
 lsblk $diskf
 else
-if [ $parted -eq 1 ] ; then
+if [ "$partedok" -eq 1 ] ; then
 #parted -s $diskf print #|awk '/Number/{while(getline)if($1~/^[0-9]$/)print $1}'
 parted -s $diskf unit Gib print free 2>/dev/null|awk '/Number/{print;while(getline)print}'
 printit 30
@@ -702,10 +743,8 @@ echo
 sleep 2
 
 ##1 GB dan kucuk Free alanlar goz ardi edilir
-freeforgibl=$(lsblk -b $diskdevx|awk '/ 8:/{if(NR==2)s=$4;else sx+=$4}END{x=s-sx;if(x>1073741824)printf "%0.2f",x/1073741824}')
-##diskother -> nvme MAJOR -> 259
-[[ "$diskother" = "ok" ]] && freeforgibl=$(lsblk -b $diskdevx|awk '/ 259:/{if(NR==2)s=$4;else sx+=$4}END{x=s-sx;if(x>1073741824)printf "%0.2f",x/1073741824}')
-freerawgibl=$(awk -v a="$isfreeforgibl" 'BEGIN{if(a>1)print "OK"}')
+freeforgibl=$(lsblk -b -n -r -o SIZE,TYPE "$diskdevx" 2>/dev/null|awk 'NR==1{s=$1;next}$2=="part"{sx+=$1}END{x=s-sx;if(x>1073741824)printf "%0.2f",x/1073741824}')
+freerawgibl=$(awk -v a="$freeforgibl" 'BEGIN{if(a>1)print "OK"}')
 
 fi
 
@@ -775,7 +814,7 @@ diskprt=$(echo "$disk"|sed 's/[^0-9]//g')
 [[ "$diskother" = "ok" ]] && diskprt=$(echo "$disk"|sed 's/.*p\([0-9]*\)$/\1/')
 
 printit 30
-grow_devdiskp=$(echo $grow_devdisk|sed 's/[0-9]\+$//')
+grow_devdiskp=$(grow_parent "$grow_devdisk")
 echo "'growpart $devdiskp $diskprt' komutu ile bu Free alani [$disk] partitiona aktarip bu alani da kullanabilirsiniz .. "
 echo "'growpart shell script i 'cloud-utils-growpart' paketi icinde yer almaktadir !! "
 #growpart_menu
@@ -877,7 +916,14 @@ partscan "$devdisk"
 ###############
 ## nvme ##
 nvme_rescan=$(echo "$diskdx"|sed 's/\(nvme[0-9]*\).*/\1/')
-[[ "$diskother" = "ok" ]] && echo 1 > /sys/class/nvme/$nvme_rescan/device/rescan || echo 1 > /sys/block/$diskdx/device/rescan
+if which nvme &>/dev/null ; then
+nvme ns-rescan "/dev/$nvme_rescan" 2>/dev/null
+elif [ -w "/sys/class/nvme/$nvme_rescan/rescan_controller" ] ; then
+echo 1 > "/sys/class/nvme/$nvme_rescan/rescan_controller"
+else
+echo 1 > "/sys/class/nvme/$nvme_rescan/device/rescan" 2>/dev/null
+fi
+sleep 2
 partsizechk "$devdisk"
 
 else
@@ -978,23 +1024,23 @@ fi
 
 
 lvsizemib() {
-#sizelvmib=$(awk -v a="$sizexx" 'BEGIN{print a*1024}')
-sizelvmib=$(lvs|awk -v a="$lvx" 'a==$1'|awk '$NF=="0"{exit}$NF~/</{sub("<","",$NF)}$NF~/t|T/{x=$NF*1048576}$NF~/g|G/{x=$NF*1024;}$NF~/k|K/{x=$NF/1024;}$NF~/m|M/{x=$NF/1;}{printf "%0.9f",x}')
-#sizelvmibok=$(lvs|grep "$lvx "|awk '$NF~/</{sub("<","",$NF)}$NF~/m|M|k|K/{print "OK"}')
+sizelvmib=$(lvs --noheadings --units m --nosuffix -o lv_size "$vgx/$lvx" 2>/dev/null|awk '{gsub(/[< ]/,"");if($1!="")printf "%0.9f",$1}')
+## LV henuz olusturulmamis ise (new) size 0 kabul edilir
+[ -z "$sizelvmib" ] && ! lvs "$vgx/$lvx" &>/dev/null && sizelvmib=0
 sizelvmibshow=$(awk -v a="$sizelvmib" 'BEGIN{printf "%0.2f",a}')
 }
 
 lvsizegib() {
-sizelvgib=$(lvs|awk -v a="$lvx" 'a==$1'|awk '$NF=="0"{exit}$NF~/</{sub("<","",$NF)}$NF~/k|K/{x=$NF/1048576}$NF~/m|M/{x=$NF/1024}$NF~/t|T/{x=$NF*1024}$NF~/g|G/{x=$NF/1;}{;printf "%0.9f",x}')
+sizelvgib=$(lvs --noheadings --units g --nosuffix -o lv_size "$vgx/$lvx" 2>/dev/null|awk '{gsub(/[< ]/,"");if($1!="")printf "%0.9f",$1}')
 
 if [ -z "$sizelvgib" ] ; then
-sizelvgib2=$(lvdisplay |awk -v a="$lvx" '$0~a"\n"{for(i=1;i<=NF;i++)if($i~"LV Size"){split($i,d," ");gg=d[4];s=d[3];sub("<","",s);if(gg~/KiB|KB/){x=s/1024/1024}if(gg~/MiB|MB/){x=s/1024}if(gg~/TiB|TB/){x=s*1024}if(gg~/GiB|GB/){x=s}}}END{printf "%0.9f\n",x}' RS="Logical volume" FS="\n" )
-[ ! -z "$sizelvgib2" ] && sizelvgib="$sizelvgib2"
-fi
-
-if [ -z "sizelvgib" ] ; then
-sizemnt=$(df -BG -P|grep "$vgx-$lvx "|awk '/G/{sub("G","",$2);print $2}' )
+if ! lvs "$vgx/$lvx" &>/dev/null ; then
+## LV henuz olusturulmamis (new)
+sizelvgib=0
+else
+sizemnt=$(df -BG -P 2>/dev/null|awk -v d="$lvmmapperdev" '$1==d{sub("G","",$2);print $2}')
 [ ! -z "$sizemnt" ] && sizelvgib="$sizemnt"
+fi
 fi
 
 if [ -z "$sizelvgib" ] ; then
@@ -1172,7 +1218,7 @@ sizepv_before=$sizepv
 #--------------#
 #Disk uzerinde Free RAW alan aranip bilgi verildikten sonra bu Free Space alanin daha onceden VG e aktarildigi varsayilir..
 pvresizemsg
-pvresize "$devdisk"
+pvresize "$devdisk" || echo "[pvresize] komutu HATA dondurdu !! [WARN] "
 printit 70
 
 ###pvresize sonrasi yeni free space gelmis olmasi gerekiyor
@@ -1228,7 +1274,7 @@ growpartmsg
 ##Eger Disk de free alan varsa ve 'PV_disk part' ise growpart yapilmali !!
 partdskchk
 ## Eger 'PV_disk part' uzerinde daha onceden eklenmis fakat PV disk tarafina aktarilmamis bir Free Alan varsa
-[ ! -z "sizechk" ] && disktopvresizechk
+[ ! -z "$sizechk" ] && disktopvresizechk
 
 ##else
 ##Yeni Free alan varken Disk ve PV_disk arasinda Free RAW alan kontrolu
@@ -1437,7 +1483,7 @@ if [ ! -z "$sizec" ] ; then
 echo "[$vgx] VG icin '+$sizec ($usersizeshow $usersizeunit)' kadar (Free LV) alan bilgisi kullanilarak islem yapilacak ... "
 sleep 2
 else
-echo "[$vgx] VG icin '+$usersizeshow $usersizeunit' kadar (Free LV) alan bilgisi kullanilarak islem yapilacak ... " || \
+echo "[$vgx] VG icin '+$usersizeshow $usersizeunit' kadar (Free LV) alan bilgisi kullanilarak islem yapilacak ... "
 sleep 2
 fi
 echo "islem sonrasi : Yeni [ $vgx-$lvx ] [LV] Size bilgisi :  $newlvsizeshow $newlvsizeunit ( $lvsizeshow $lvsizeunit + $usersizeshow $usersizeunit ) ]"
@@ -1456,7 +1502,7 @@ if [ "$1" = "ext" ] ; then
 echo "EXTEND[ext] islemleri yapilamiyor... !! "
 if [[ "$growpartprint" -eq 1 ]] ; then
 echo
-grow_devdiskp=$(echo $grow_devdisk|sed 's/[0-9]\+$//')
+grow_devdiskp=$(grow_parent "$grow_devdisk")
 echo "[growpart $grow_devdiskp $diskprt] komutunu calistirmaniz gerekiyor olabilir ... "
 sleep 2
 echo
@@ -1680,38 +1726,15 @@ echo
 }
 
 freelvchk() {
-vgfree=$(vgs "$vgx" 2>/dev/null|awk 'NR>1{sub("<","",$NF);printf "%s",$NF}')
-case $vgfree in
-*G|*g)
-freelvgib=$(vgs 2>/dev/null|grep "$vgx "|awk '$NF~/</{sub("<","",$NF)};{printf "%0.2f",$NF/1}')
-freelvgib2=$(vgs 2>/dev/null|grep "$vgx "|awk '$NF~/</{sub("<","",$NF)};{printf "%0.9f",$NF/1}')
-freelvmib=$(vgs 2>/dev/null|grep "$vgx "|awk '$NF~/</{sub("<","",$NF)};{printf "%0.2f",$NF*1024}')
-;;
-*T|*t)
-freelvgib=$(vgs 2>/dev/null|grep "$vgx "|awk '$NF~/</{sub("<","",$NF)};{printf "%0.2f",$NF*1024}')
-freelvgib2=$(vgs 2>/dev/null|grep "$vgx "|awk '$NF~/</{sub("<","",$NF)};{printf "%0.9f",$NF*1024}')
-freelvmib=$(vgs 2>/dev/null|grep "$vgx "|awk '$NF~/</{sub("<","",$NF)};{printf "%0.9f",$NF*1024*1024}')
-;;
-*M|*m)
-freelvgib=$(vgs 2>/dev/null|grep "$vgx "|awk '$NF~/</{sub("<","",$NF)};{printf "%0.2f",$NF/1024}')
-freelvgib2=$(vgs 2>/dev/null|grep "$vgx "|awk '$NF~/</{sub("<","",$NF)};{printf "%0.9f",$NF/1024}')
-freelvmib=$(vgs 2>/dev/null|grep "$vgx "|awk '$NF~/</{sub("<","",$NF)};{printf "%0.2f",$NF/1}')
-;;
-*K|*k)
-freelvgib=$(vgs 2>/dev/null|grep "$vgx "|awk '$NF~/</{sub("<","",$NF)};{printf "%0.2f",$NF/1024/1024}')
-freelvgib2=$(vgs 2>/dev/null|grep "$vgx "|awk '$NF~/</{sub("<","",$NF)};{printf "%0.9f",$NF/1024/1024}')
-freelvmib=$(vgs 2>/dev/null|grep "$vgx "|awk '$NF~/</{sub("<","",$NF)};{printf "%0.2f",$NF/1024}')
-;;
-0) [[ -z "$freelvgib" ]] && freelvgib="0.00 gib" ; echo "$vgx [VG] icin Free [LV] alan bulunamadi !! : [ $freelvgib ] "
-;;
-*)freelvgib=$(pvs "$devdisk" 2>/dev/null|awk 'NR>1{printf "%s",$NF}')
-echo "Free LV bilgisi tespit edilemedi !! Uygulama bu formata destek vermiyor : [ $freelvgib ] "
+freelvgib2=$(vgs --noheadings --units g --nosuffix -o vg_free "$vgx" 2>/dev/null|awk '{gsub(/[< ]/,"");if($1!="")printf "%0.9f",$1}')
+if [ -z "$freelvgib2" ] ; then
+echo "[$vgx] [VG] icin Free LV bilgisi tespit edilemedi !! "
 errormsg
-;;
-esac
-
-freelvgb=$(awk -v a="$freelvgib" 'BEGIN{s=a*(1073741824)/1000000000;printf "%.2f",s}')
-#freelvgibshow=$(awk -v a="$freelvgib2" 'BEGIN{printf "%.9f",s}')
+fi
+freelvgib=$(awk -v a="$freelvgib2" 'BEGIN{printf "%0.2f",a}')
+freelvmib=$(awk -v a="$freelvgib2" 'BEGIN{printf "%0.2f",a*1024}')
+awk -v a="$freelvgib2" 'BEGIN{exit !(a==0)}' && echo "$vgx [VG] icin Free [LV] alan bulunamadi !! : [ 0.00 gib ] "
+freelvgb=$(awk -v a="$freelvgib2" 'BEGIN{s=a*(1073741824)/1000000000;printf "%.2f",s}')
 }
 
 lvextendx() {
@@ -1787,7 +1810,7 @@ echo "[Extend] islemi icin [$vgx] [VG] uzerinde yeterli buyuklukte alan bulunmuy
 printit 50
 
 if [[ "$growpartprint" -eq 1 ]] ; then
-grow_devdiskp=$(echo $grow_devdisk|sed 's/[0-9]\+$//')
+grow_devdiskp=$(grow_parent "$grow_devdisk")
 echo "[growpart $grow_devdiskp $diskprt] komutunu calistirmaniz gerekiyor olabilir ... "
 sleep 2
 echo
@@ -1803,8 +1826,23 @@ fi
 
 ###size yoksa
 if [ -z "$size" ] ; then
+if [[ "$lvm_mode" == "raid1" ]] ; then
+## raid1 : Free alan leg sayisina bolunur (her leg ayni buyuklukte farkli diskten alan alir)
+raid_legs=$(raid1_legs)
+free_pe=$(vgs --noheadings -o vg_free_count "$vgx" 2>/dev/null|tr -d ' ')
+[ -z "$free_pe" ] && free_pe=0
+[ "$raid_legs" -gt 0 ] && raid_pe=$(( free_pe / raid_legs )) || raid_pe=0
+if [ "$raid_pe" -lt 1 ] ; then
+echo "[raid1] extend icin yeterli Free extent bulunamadi !! [ free_pe=$free_pe , leg=$raid_legs ] "
+errormsg
+fi
+echo "-> [raid1] x$raid_legs leg : her leg icin [+$raid_pe] extent kullanilacak .. "
+lvextend -l +${raid_pe} "$lvmmapperdev"
+lvextend_st=$?
+else
 lvextend -l +100%FREE "$lvmmapperdev"
 lvextend_st=$?
+fi
 else
 lvextend -L +${sizec} "$lvmmapperdev"
 lvextend_st=$?
@@ -1815,6 +1853,7 @@ if [ $lvextend_st -eq 0 ] ; then
 lvsizegib
 [ ! -z "$freelvpe" ] && sizec="$freelvpe"
 [ -z "$size" ] && usedlvsize="$freelvgib Gib" || usedlvsize="$sizeusergibshow Gib"
+[[ "$lvm_mode" == "raid1" ]] && [ -z "$size" ] && usedlvsize="$(awk -v a="$raid_pe" -v b="$pesizemib" 'BEGIN{printf "%.2f",a*b/1024}') Gib"
 printit 50
 echo "-> [$lvx] isimli [LV] device [+$usedlvsize ] kadar alan kullanilarak extend edildi .. [OK] "
 printit 50
@@ -1923,7 +1962,8 @@ printit 30
 
 isntmounted() {
 dev="$1"
-fst=$(file -sL "$(readlink -e "$dev")"|awk -F'[:,;(]' '{print $2}'|awk '{print $2}' )
+fst=$(blkid -o value -s TYPE "$dev" 2>/dev/null)
+[ -z "$fst" ] && [ "$lsblkok" -eq 1 ] && fst=$(lsblk -n -d -o FSTYPE "$dev" 2>/dev/null|xargs)
 }
 
 
@@ -1976,11 +2016,18 @@ echo "---------- FileSystem (ext) ----------"
 sleep 1
 printit 20
 
-mount_tmp=$(df -h |awk -va="$lvmmapperdev" '$1==a')
+mount_tmp=$(df -P 2>/dev/null|awk -v a="$lvmmapperdev" '$1==a')
 if [[ -z "$mount_tmp" ]] ; then
 echo "[$lvmmapperdev] device icin aktif bir Mount bulunamadi !! "
 sleep 1
+fsuuid=$(blkid -o value -s UUID "$lvmmapperdev" 2>/dev/null)
+fstab_mp=$(awk -v a="$lvmmapperdev" -v b="/dev/$vgx/$lvx" -v c="UUID=$fsuuid" '$1!~/^#/ && ($1==a||$1==b||($1==c&&c!="UUID=")){print $2;exit}' /etc/fstab)
+if [ ! -z "$fstab_mp" ] ; then
+echo "[$lvmmapperdev] device icin fstab da [$fstab_mp] kaydi mevcut, bu kayit kullanilarak mount ediliyor .. "
+mount -v "$fstab_mp" ; errchk $? "mount"
+else
 mountx
+fi
 sleep 1
 fi
 
@@ -2047,7 +2094,7 @@ esac
 
 
 lv2xchk() {
-lv2x=$(lvs|awk -v a="$vgx" '$2==a{print $1}'|grep "$lvx"$ )
+lv2x=$(lvs 2>/dev/null|awk -v a="$vgx" -v b="$lvx" '$2==a&&$1==b{print $1}')
 if [ -z "$lv2x" ] ; then
 [ -z "$vgx" ] && vgx="NULL"
 [ -z "$lvx" ] && lvx="NULL"
@@ -2072,7 +2119,7 @@ fi
 devmapperchk() {
 mapperpath="/dev/mapper"
 [[ "$pvlayout" == "striped" ]] && vgx=$vgx_striped
-vgnamechk "$vgx" ; lvxnamechk "$lvx"
+vgxnamechk "$vgx" ; lvxnamechk "$lvx"
 #lvmmapperdev="$mapperpath/$vgc-$lvc"
 lvmmapperdev="$mapperpath/$vgxtmp-$lvxtmp"
 lvmdevcheck "$lvmmapperdev"
@@ -2122,14 +2169,19 @@ mpcheck() {
 if [ ! -d "/$mp" ] ; then
 echo "[/$mp] dizini bulunamadi !! "
 sleep 1
-mkdir -p -v /$mp
+mkdir -p -v "/$mp"
 errchk $? "mkdir"
 echo "[/$mp] MP dizini olusturuldu [OK] "
 else
-echo "/$mp dizini zaten var gorunuyor !! kontrol edilmesi gerekebilir.. "
-df -h |grep '/${mp}$' &>/dev/null
-if [ $? -eq 0 ] ; then
-fstab_restore
+echo "/$mp dizini zaten var gorunuyor !! kontrol ediliyor .. "
+if df -P 2>/dev/null|awk -v m="/$mp" '$NF==m{f=1}END{exit !f}' ; then
+echo "[/$mp] dizini zaten MOUNT edilmis durumda !! "
+df -hP "/$mp"
+errormsg
+fi
+if [ -n "$(ls -A "/$mp" 2>/dev/null)" ] ; then
+echo "[/$mp] dizini BOS degil !! Mount islemi mevcut dosyalari gizleyecegi icin islem durduruldu !! "
+ls -la "/$mp" | head -20
 errormsg
 fi
 fi
@@ -2173,8 +2225,9 @@ printit 30
 
 
 ###FSTAB
-cp /etc/fstab /etc/fstab.back
+cp -p /etc/fstab /etc/fstab.back
 errchk $? "fstab backup"
+cp -p /etc/fstab "/etc/fstab.$(date +%Y%m%d_%H%M%S)"
 fstab_check
 echo
 
@@ -2222,14 +2275,14 @@ echo
 echo "---------- MKFS (new) ----------"
 sleep 2
 
-# 1. Kullanıcıyı Detaylı Bilgilendirme Paneli
+# 1. Kullaniciyi Detayli Bilgilendirme Paneli
 echo -e "\n\e[1;31m  DIKKAT: BICIMLENDIRME ISLEMI BASLAMAK UZERE !!! \e[0m"
 echo "--------------------------------------------------"
 echo -e "Bicimlendirilecek Disk  : \e[1;33m$lvmmapperdev\e[0m"
 echo -e "Hedef Dosya Sistemi     : \e[1;33m$fst\e[0m"
-#echo -e "Hedef Bağlama Noktası   : \e[1;33m/$mp\e[0m"
+#echo -e "Hedef Baglama Noktasi   : \e[1;33m/$mp\e[0m"
 echo "--------------------------------------------------"
-echo -e "\e[1;31 Bu islem geri alinamaz ve TUM VERILER SILINECEKTIR!!! \e[0m"
+echo -e "\e[1;31m Bu islem geri alinamaz ve TUM VERILER SILINECEKTIR!!! \e[0m"
 echo "--------------------------------------------------"
 sleep 2
 
@@ -2243,19 +2296,23 @@ sleep 1
 
 # Trap mekanizmasini devre disi birak (Format basladiktan sonra kesilmesini engellemek icin)
 # Eger format sirasinda da Ctrl-C calissin isterseniz alttaki satiri silebilirsiniz.
+if df -P 2>/dev/null|awk -v a="$lvmmapperdev" '$1==a{f=1}END{exit !f}' ; then
+echo "[$lvmmapperdev] device MOUNT edilmis durumda, format islemi yapilamaz !! "
+errormsg
+fi
 trap - SIGINT
 
 ############
 printit 20
 case "$fst" in
-xfs)  mkfs.xfs  "$lvmmapperdev" ; if [ $? -ne 0 ] ; then umount -v /$mp && mkfs.xfs -f "$lvmmapperdev" ; errchk $? "mkfs.xfs" ; fi
+xfs)  mkfs.xfs  "$lvmmapperdev" ; errchk $? "mkfs.xfs"
 ;;
-ext4) mkfs.ext4 "$lvmmapperdev" ; if [ $? -ne 0 ] ; then umount -v /$mp && mkfs.ext4 -f "$lvmmapperdev" ; errchk $? "mkfs.ext4" ; fi
+ext4) mkfs.ext4 "$lvmmapperdev" ; errchk $? "mkfs.ext4"
 ;;
-ext3) mkfs.ext3 "$lvmmapperdev" ; if [ $? -ne 0 ] ; then umount -v /$mp && mkfs.ext3 -f "$lvmmapperdev" ; errchk $? "mkfs.ext3" ; fi
+ext3) mkfs.ext3 "$lvmmapperdev" ; errchk $? "mkfs.ext3"
 ;;
 *) echo "Uygulama Hatasi !! Destek icin 'Yucel Gemici' ile irtibata gecin.."
-sleep 1
+errormsg
 ;;
 esac
 printit 30
@@ -2294,7 +2351,7 @@ esac
 
 fschck_limit() {
 if [ -z "$1" ] ; then
-eho "Bir timeout suresi girilmesi gerekiyor !! "
+echo "Bir timeout suresi girilmesi gerekiyor !! "
 exit 2
 fi
 read -t $1 -p "xfs/ext[34] secimlerinden birini yapabilirsiniz ? .. " fst
@@ -2493,12 +2550,13 @@ vgnamex=$(pvdisplay "$devdisk" 2>/dev/null|awk '/VG Name/{print $3}')
 if [ -z "$vgnamex" ] ; then
 echo "[$disk] diski uzerinde [$vgchk] isminde bir [VG] bilgisi bulunamadi !!! "
 printit 40
-pvcreatex
+pvccheck
+[ -z "$pvc" ] && pvcreatex
 sleep 5
 echo "[$disk] diski $vgchk [VG] e dahil ediliyor .. "
 printit 40
 sleep 2
-vgextend $vgchk $diskchk ; errchk $? "vgextend"
+vgextend "$vgchk" "$devdisk" ; errchk $? "vgextend"
 
 else
 if [[ "$vgchk" != "$vgnamex" ]] ; then
@@ -2532,8 +2590,12 @@ errormsg
 fi
 
 elif [ $lvcl -eq 1 ] ; then
-# 1 tane LV device olmasi lazım ve bu extend edilecek..
-vgtolv "$vgx" "ext"
+# 1 tane LV device olmasi lazim ve bu extend edilecek..
+if [ -z "$lvx" ] ; then
+lvx=$(echo "$lvcp"|tr -d '()')
+echo "->> [$disk] diski uzerindeki [LV] bilgisi [$lvx] olarak tespit edildi [OK] "
+sleep 1
+fi
 
 #LV device TAHMIN ediliyor..
 ###lvguess
@@ -2584,8 +2646,8 @@ echo "[$disk] diski uzerinden bir [VG] bilgisi tahmin edilemedi !! "
 echo "[$disk] diski uzerinde gecerli en az bir [LV] device oldugudan emin olun !! "
 
 #vgx=$(pvs|awk -v a="$diskchk" '$1==a{b[$2]}END{for(i in b);print i}')
-vgx=$(pvs "$diskchk"|awk '/VG Name/{if($NF!="Name")print $NF}')
-[[ ! -z "$vgx" ]] && lvxc=$(lvs|awk -v a="$vgx" '$2==a{x++}END{if(!x){x=0;print x}}')
+vgx=$(pvdisplay "$diskchk" 2>/dev/null|awk '/VG Name/{if($NF!="Name")print $NF}')
+[[ ! -z "$vgx" ]] && lvxc=$(lvs|awk -v a="$vgx" '$2==a{x++}END{print x+0}')
 [[ ! -z "$vgx" ]] && echo "[$disk] diski uzerindeki [$vgx] [VG] uzerinde yer alan [LV] sayisi -> '$lvxc' "
 echo
 errormsg
@@ -2667,7 +2729,7 @@ sleep 3
 
 pesizechk
 
-#####Free LV alanı , istenilen size alanini karsiliyor mu ? ######
+#####Free LV alani , istenilen size alanini karsiliyor mu ? ######
 
 if [ ! -z "$size" ] ; then
 lvfreesizechk "$sizeusergib" "$freelvgib2"
@@ -2678,7 +2740,7 @@ printit 50
 
 if [[ "$growpartprint" -eq 1 ]] ; then
 echo
-grow_devdiskp=$(echo $grow_devdisk|sed 's/[0-9]\+$//')
+grow_devdiskp=$(grow_parent "$grow_devdisk")
 echo "[growpart $grow_devdiskp $diskprt] komutunu calistirmaniz gerekiyor olabilir ... "
 sleep 2
 echo
@@ -2689,14 +2751,14 @@ fi
 
 errormsg
 else
-lvcreate -L ${sizec} -n $lvx $vgx
+lvcreate -L "${sizec}" -n "$lvx" "$vgx"
 lvcreate_st=$?
 sleep 1
 fi
 
 else
 ##Size degeri bossa
-lvcreate -l +100%FREE -n $lvx $vgx
+lvcreate -l 100%FREE -n "$lvx" "$vgx"
 lvcreate_st=$?
 sleep 1
 fi
@@ -2958,22 +3020,13 @@ vgxtemp="$1"
 vgxnamechk "$vgxtemp"
 
 case "$vgxtemp" in
-*[-/]*)echo "[VG] isimlendirmesi icinde '[-/]' gibi karakterlerin kullanilmasi tavsiye edilmez !! "
-for i in - / ; do
-echo "$vgxtemp"| grep -o .|grep "^${i}$" &>/dev/null
-if [ $? -eq 0 ] ; then
-echo "$i degeri '_' olarak duzeltiliyor !! "
-vgnamenew=$(echo "$vgxtemp"|sed 's/vg[-_]*\|VG[-_]*/-\*, -\*, -\*,/'|sed 's/-\*, -\*, -\*,/vg_/'|sed "s/^[$i]//g"|sed 's/^[/-]//g')
-fi
-done
-;;
-*)vgnamenew="$vgx"
+*/*)echo "[VG] isimlendirmesi icinde '/' karakteri kullanilamaz !! "
+errormsg
 ;;
 esac
 
-if [ ! -z "$vgnamenew" ] ; then
-vgx="$vgnamenew"
-sleep 2
+if [ ! -z "$vgxtemp" ] ; then
+vgx="$vgxtemp"
 else
 echo "[VG] isimlendirme sirasinda bir sorun olustu !! "
 errormsg
@@ -2987,7 +3040,7 @@ echo -e "\n[VG] bilgisi olarak [$vgx] ismi kullanilacak !! "
 vg_name_check() {
 vg_name="$1"
 
-# Boş isim kontrolü
+# Bos isim kontrolu
 if [ -z "$vg_name" ]; then
     echo "HATA: [VG] ismi bos olamaz !!! "
     errormsg
@@ -3001,25 +3054,25 @@ if [[ ! "$vg_name" =~ ^[vV][gG]_ ]]; then
     echo "Karisikligi onlemek ve standartlara uymak adina Volume Group isimlerinin"
     echo "'vg_' veya 'VG_' on eki ile baslamasi onemle tavsiye edilir."
     printit 30
-    echo "Mesaj 2 saniye icinde kapanacaktir, lutfen bekleyiniz..."
+    echo "Mesaj 3 saniye icinde kapanacaktir, lutfen bekleyiniz..."
 
-    # Kullanıcının mesajı okuyabilmesi için 5 saniye beklenir
+    # Kullanicinin mesaji okuyabilmesi icin 3 saniye beklenir
     sleep 3
     echo -e "islemlere devam ediliyor...\n"
 	printit 30
 fi
 fi
 
-# VG oluşturma adimi (Ornek cikti)
+# VG olusturma adimi (Ornek cikti)
 echo "VG ismi '$vg_name' olarak kabul edildi."
 
 # Karakter ve tire (-) ile baslamama kontrolu
-if ! echo "$vg_name" | grep -q '^[A-Za-z0-9_.+][A-Za-z0-9_.+\-]*$' ; then
+if ! echo "$vg_name" | grep -q '^[A-Za-z0-9_.+][A-Za-z0-9_.+-]*$' ; then
     echo "HATA: '$vg_name' gecersiz karakterler iceriyor veya '-' ile basliyor. "
     errormsg
 fi
 
-# Nokta (.) ve Çift Nokta (..) yasağı
+# Nokta (.) ve Cift Nokta (..) yasagi
 if [ "$vg_name" = "." ] || [ "$vg_name" = ".." ]; then
     echo "HATA: VG ismi '.' veya '..' olamaz. !! "
     errormsg
@@ -3027,16 +3080,18 @@ fi
 
 # /dev/ dizininde cakisma kontrolu
 if [ -e "/dev/$vg_name" ]; then
-    if [[ "$lastp" = "new" ]] ; then
-    echo "HATA: [$vg_name] zaten mevcut. Bu isim ile yeni [VG] olusturulamaz !! "
-	elif [[ "$lastp" = "ext" ]] ; then
-    echo "Extend islemleri icin [$vg_name] isimli [VG] kullanilacaktir .. "
+    if vgs "$vg_name" &>/dev/null ; then
+        [[ "$lastp" = "new" ]] && echo "[$vg_name] isimli [VG] zaten mevcut, mevcut [VG] kullanilacak .. "
+        [[ "$lastp" = "ext" ]] && echo "Extend islemleri icin [$vg_name] isimli [VG] kullanilacaktir .. "
+    else
+        echo "HATA: [/dev/$vg_name] sistemde zaten mevcut ve bir [VG] degil. Bu isim [VG] olarak kullanilamaz !! "
+        errormsg
     fi
 sleep 1
 fi
 
 echo
-echo "BASARILI: [$vg_name] geçerli bir [VG] ismidir. [OK] "
+echo "BASARILI: [$vg_name] gecerli bir [VG] ismidir. [OK] "
 printit 30
 return 0
 }
@@ -3045,23 +3100,23 @@ return 0
 lv_name_check() {
 lv_name="$1"
 
-# Boş isim kontrolü
+# Bos isim kontrolu
 if [ -z "$lv_name" ]; then
     echo "HATA: [LV] ismi bos olamaz !! "
     errormsg
 fi
 
 if [[ "$lastp" = "new" ]] ; then
-# ismin 'vg_' veya 'VG_' ile baslayip baslamadigi kontrol edilir
-if [[ ! "$lv_name" =~ ^[lv][LV]_ ]]; then
+# ismin 'lv_' veya 'LV_' ile baslayip baslamadigi kontrol edilir
+if [[ ! "$lv_name" =~ ^[lL][vV]_ ]]; then
     echo -e "\n[BILGILENDIRME]"
     printit 30
     echo "Karisikligi onlemek ve standartlara uymak adina Logical Volume isimlerinin"
     echo "'lv_' veya 'LV_' on eki ile baslamasi onemle tavsiye edilir."
     printit 30
-    echo "Mesaj 2 saniye icinde kapanacaktir, lutfen bekleyiniz..."
+    echo "Mesaj 3 saniye icinde kapanacaktir, lutfen bekleyiniz..."
 
-    # Kullanıcının mesajı okuyabilmesi için 5 saniye beklenir
+    # Kullanicinin mesaji okuyabilmesi icin 3 saniye beklenir
     sleep 3
     echo -e "islemlere devam ediliyor...\n"
 	printit 30
@@ -3069,19 +3124,19 @@ fi
 fi
 
 
-# Karakter ve tire (-) ile başlamama kontrolu
-if ! echo "$lv_name" | grep -q '^[A-Za-z0-9_.+][A-Za-z0-9_.+\-]*$'; then
+# Karakter ve tire (-) ile baslamama kontrolu
+if ! echo "$lv_name" | grep -q '^[A-Za-z0-9_.+][A-Za-z0-9_.+-]*$'; then
     echo "HATA: '$lv_name' gecersiz karakterler iceriyor veya '-' ile basliyor. !! "
     errormsg
 fi
 
-# Yasaklı tam kelime kontrolleri
+# Yasakli tam kelime kontrolleri
 if [ "$lv_name" = "." ] || [ "$lv_name" = ".." ] || [ "$lv_name" = "snapshot" ] || [ "$lv_name" = "pvmove" ]; then
     echo "HATA: '$lv_name' ayrilmis (reserved) bir kelimedir. !! "
     errormsg
 fi
 
-# _mlog ve _mimage kelime (içerme) kontrolleri
+# _mlog ve _mimage kelime (icerme) kontrolleri
 if echo "$lv_name" | grep -q '_mlog' || echo "$lv_name" | grep -q '_mimage'; then
     echo "HATA: LV ismi '_mlog' veya '_mimage' kelimelerini iceremez !! "
     errormsg
@@ -3191,7 +3246,7 @@ fi
 "new") ##VG isimleri uniq olmalidir !!
 ##Sadece vgextend yapilmasi gerekir aslinda..
 #vgc=$(vgs -o +devices $vgx|awk 'END{print $1}')
-isvgc=$(vgs -o +devices |awk 'NR>1{print $1 FS $NF}'|grep $1)
+isvgc=$(vgs --noheadings -o vg_name 2>/dev/null|awk -v a="$1" '$1==a')
 
 
 #Yeni disk ise lvcreate yapilmali !!
@@ -3255,8 +3310,8 @@ printit 30
 vgextendxx=0
 
 else
-diskvgx=$(pvs|awk -v a="$vgx" -v b="$disk" '$2==a&&$1!="/dev/"b{sub("/dev/","",$1);print $1}' ORS=" " )
-diskvgx2=$(pvs|awk -v a="$vgx" -v b="$disk" '$2==a&&$1=="/dev/"b{sub("/dev/","",$1);print $1}' ORS=" " )
+diskvgx=$(pvs|awk -v a="$vgx" -v b="$devdisk" '$2==a&&$1!=b{sub("/dev/","",$1);print $1}' ORS=" " )
+diskvgx2=$(pvs|awk -v a="$vgx" -v b="$devdisk" '$2==a&&$1==b{sub("/dev/","",$1);print $1}' ORS=" " )
 if [ ! -z "$diskvgx" ] && [ -z "$diskvgx2" ] ; then
 echo "[$vgx] [VG] bilgisine ait disk(ler) [ -> $diskvgx] "
 echo
@@ -3299,23 +3354,15 @@ errormsg
 
 pvfstchck() {
 ispvalready=0
-pvdisk=$(pvs 2>/dev/null|grep "$devdisk" |awk '{print $1}')
+## ayni diske ait (sdb -> sdb1 , nvme0n1 -> nvme0n1p1 , mpatha -> mpatha1) farkli bir PV var mi ?
+pvdisk=$(pvs --noheadings -o pv_name 2>/dev/null|awk -v d="$devdisk" '{gsub(/ /,"")} $1==d || (index($1,d)==1 && substr($1,length(d)+1)~(d~/[0-9]$/ ? "^p[0-9]+$" : "^p?[0-9]+$")) {print $1}')
 if [ ! -z "$pvdisk" ] ; then
-pvdiskl=$(echo "$pvdisk"|awk 'END{print NR}')
-if [ $pvdiskl -eq 1 ] ; then
-if [[ "$pvdisk" != "$devdisk" ]] ; then
+pvother=$(echo "$pvdisk"|awk -v d="$devdisk" '$1!=d')
+if [ ! -z "$pvother" ] ; then
 ispvalready=1
-pvdisknodev=$(echo "$pvdisk"|sed 's;/dev/;;'|sed 's;mapper/;;')
-echo "[$disk] e ait farkli bir partition [$pvdisknodev] uzerinde bir [PV] yapisi bulunuyor.. !! "
-errormsg
-fi
-fi
-if [ $pvdiskl -gt 1 ] ; then
-ispvalready=1
-pvdiska=$(echo "$pvdisk"|awk -v a="$devdisk" '$1!=a{print ++x}')
-#pvdiska=$(pvs 2>/dev/null|grep "$devdisk" |awk '{print $1}'|awk -v a="$devdisk" '$1==a{print ++x}')
-[ $pvdiska -gt 1 ] && msg2="lar"
-echo "[$devdisk] e ait farkli partition${msg2} uzerinde" [$pvdisk] "zaten bir [PV] yapisi bulunuyor.. !! "
+pvotherc=$(echo "$pvother"|awk 'END{print NR}')
+[ "$pvotherc" -gt 1 ] && msg2="lar" || msg2=""
+echo "[$disk] e ait farkli partition${msg2} uzerinde" [ $(echo $pvother) ] "zaten bir [PV] yapisi bulunuyor.. !! "
 errormsg
 fi
 fi
@@ -3590,10 +3637,10 @@ sleep 1
 fi
 vgstmp=$(pvs|awk -v a="$devdisk" '$1==a{print $2}')
 if [ ! -z "$vgstmp" ] ; then
-[ "$vgstmp" == "lvm2" ] && echo "[$disk] diski uzerinde tanimli bir [VG] bulunamadi !! " && echo "[./$0 $disk vg_VGxxx new] komutu ile yeni bir [VG] olusturabilirsiniz.. " && errormsg
-echo "2 parametre kullanilarak sadece [$disk] disk uzerinde tanimli [$vgstmp] [VG] icin [ext] parametresi ile islem yapilabilir -> [ ./$0 $1 ext ] "
+[ "$vgstmp" == "lvm2" ] && echo "[$disk] diski uzerinde tanimli bir [VG] bulunamadi !! " && echo "[./${0##*/} $disk vg_VGxxx new] komutu ile yeni bir [VG] olusturabilirsiniz.. " && errormsg
+echo "2 parametre kullanilarak sadece [$disk] disk uzerinde tanimli [$vgstmp] [VG] icin [ext] parametresi ile islem yapilabilir -> [ ./${0##*/} $1 ext ] "
 else
-echo "2 parametre kullanilarak sadece [$disk] diski uzerinde tanimli [VG] icin [ext] parametresi ile islem yapilabilir -> [ ./$0 $1 ext ] "
+echo "2 parametre kullanilarak sadece [$disk] diski uzerinde tanimli [VG] icin [ext] parametresi ile islem yapilabilir -> [ ./${0##*/} $1 ext ] "
 echo "-> [$disk] diski uzerinde tanimli bir [VG] bilgisi tespit edilemedi !! "
 errormsg
 fi
@@ -3697,7 +3744,7 @@ diskchck #"$disk" "$devdisk"
 
 stripecheck() {
 stripedsk="$1"
-isstriped=$(lvs -o+lv_layout,stripes,devices|awk -v a="$vgx" '$2==a'|grep -w "$stripedsk")
+isstriped=$(lvs -a -o+lv_layout,stripes,devices|awk -v a="$vgx" '$2==a'|grep -w "$stripedsk")
 if [ ! -z "$isstriped" ] ; then
 #echo "[VG-striped] yapidaki diskler extend edilemez !!! "
 echo "->> [$stripedsk] diski zaten [$vgx] icinde yer aliyor !!! "
@@ -3716,6 +3763,7 @@ devdisk="/dev/$disk"
 pvccheck
 if [ -z "$pvc" ] ; then
 echo "[$disk] [PV] diski olarak gorunmuyor .. [OK] "
+disk_sig_check
 
 else
 ## PV disk olup olmamasinin bir onemi yok..
@@ -3728,7 +3776,7 @@ echo "[$disk] aktif bir [VG] icinde yer almiyor ... [OK] "
 else
 
 ## Farkli bir [VG] icinde yer aliyor mu ?
-vgx_stripe=$(pvdisplay "$devdisk"|awk '/VG Name/{if($3!=a)print $3}')
+vgx_stripe=$(pvdisplay "$devdisk"|awk -v a="$vgx" '/VG Name/{if($3!=a)print $3}')
 if [[ ! -z "$vgx_stripe" ]] ; then
 echo "[$disk] zaten [$vgx_stripe] isimli [VG] icinde gorunuyor !! "
 echo "[$disk] diskini [$vgx_stripe] isimli [VG] den cikarip (vgreduce/vgremove) islemi tekrar denemeniz gerekiyor !! "
@@ -3766,7 +3814,9 @@ stripe_no=1
 raid*)echo "[$disk] diski uzerinde [$pvlayout] yapida [$vgx_layout] isminde [VG] bulundu .. "
 echo
 sleep 1
-echo "Raid [LVM] disk islemleri desteklenmemektedir !! " && errormsg
+echo "[$disk] diski zaten [$vgx_layout] [VG-$pvlayout] icinde yer aliyor. Mevcut raid diskleri uzerinde islem yapilamaz !! "
+echo "-> [raid1] extend icin leg sayisi kadar YENI disk ile [--raid1 ext] kullanilabilir (raid5/6/10 desteklenmiyor) "
+errormsg
 stripe_no=1
 ;;
 striped)echo "[$disk] diski uzerinde [$pvlayout] yapida [$vgx_layout] isminde [VG] bulundu .. "
@@ -3796,7 +3846,7 @@ pvs "$disk_layout_dev" -o+lv_layout,stripes 2>/dev/null
 printit 30
 sleep 1
 echo
-echo "->> [$disk] diski ('Eger [s]triped parametresi verilmisse') [VG-striped] islemleri icin kullanilacaktir ... "
+echo "->> [$disk] diski ('Eger --striped parametresi verilmisse') [VG-striped] islemleri icin kullanilacaktir ... "
 sleep 1
 echo "[VG-striped] islemlerini kesmek icin 'Ctrl-C' tuslarini kullanabilirsiniz !! "
 printit 30
@@ -3853,6 +3903,7 @@ echo
 
 
 stripe_disk_size_check() {
+local disk
 # 1. En az 2 disk girildi mi kontrol et
 if [ "$#" -lt 2 ]; then
     echo "HATA: Striped islemleri icin en az [2 x disk] blgisi girmelisiniz !!! "
@@ -3861,10 +3912,10 @@ if [ "$#" -lt 2 ]; then
     errormsg
 fi
 
-# Girilen tüm diskleri bir diziye (array) aktar
+# Girilen tum diskleri bir diziye (array) aktar
 girilen_diskler=("$@")
 
-# Gecici olarak boyutları toplayacağımız diziler
+# Gecici olarak boyutlari toplayacagimiz diziler
 declare -A disk_bayt_boyutlari
 declare -A disk_gb_boyutlari
 benzersiz_boyut_listesi=""
@@ -3874,39 +3925,39 @@ printit 30
 
 ###
 for disk in "${girilen_diskler[@]}"; do
-    # Diskin varlığını kontrol et
+    # Diskin varligini kontrol et
     if ! lsblk "/dev/$disk" >/dev/null 2>&1; then
         echo "HATA: '[$disk]' isimli disk sistemde bulunamadi !!! "
 	errormsg
     fi
 
-    # Cihazın tipini kontrol et (disk, rom, loop, part vb.)
+    # Cihazin tipini kontrol et (disk, rom, loop, part vb.)
     # -n parametresi baslik satirini (TYPE) gizler.
     cihaz_tipi=$(lsblk -dno TYPE "/dev/$disk" | tr -d '[:space:]')
 
-    # Eger cihaz bir optik surucu (rom) ise işleme almadan atla
+    # Eger cihaz bir optik surucu (rom) ise isleme almadan atla
     if [ "$cihaz_tipi" = "rom" ]; then
         echo "BILGI: '[$disk]' bir optik device (CD/DVD-ROM) !!! "
         errormsg
     fi
 
-    # istege bagli: Sanal loop cihazlarını da haric tutmak isterseniz bu blogu acabilirsiniz..
+    # istege bagli: Sanal loop cihazlarini da haric tutmak isterseniz bu blogu acabilirsiniz..
     if [ "$cihaz_tipi" = "loop" ]; then
-        echo "BILGI: '[$disk]' bir loop device !!! "
-        continue
+        echo "HATA: '[$disk]' bir loop device, [striped/raid1] islemlerinde kullanilamaz !!! "
+        errormsg
     fi
 
    # istege bagli: Kullanici yanlislikla disk yerine partition (bolum) girdiyse (orn: sda1) koruma
    # if [ "$cihaz_tipi" != "disk" ]; then
-   #     echo "HATA: '/dev/$disk' bir ana disk cihazı değildir (Tip: $cihaz_tipi)!"
+   #     echo "HATA: '/dev/$disk' bir ana disk cihazi degildir (Tip: $cihaz_tipi)!"
    #     exit 1
    # fi
 
-    # lsblk ile bayt ve okunabilir boyutları al
+    # lsblk ile bayt ve okunabilir boyutlari al
     bayt_size=$(lsblk -bdo SIZE "/dev/$disk" | tail -n 1 | tr -d '[:space:]')
     gb_size=$(lsblk -do SIZE "/dev/$disk" | tail -n 1 | tr -d '[:space:]')
 
-    # Bilgileri hafızaya kaydet
+    # Bilgileri hafizaya kaydet
     disk_bayt_boyutlari["$disk"]=$bayt_size
     disk_gb_boyutlari["$disk"]=$gb_size
 
@@ -3915,11 +3966,15 @@ for disk in "${girilen_diskler[@]}"; do
 done
 
 # 3. Benzersiz (unique) boyut sayisini hesapla
-unique_sizes_count=$(echo -n "$benzersiz_boyut_listesi" |  awk '!a[$0]++{c++} END{print c}' )
+unique_sizes_count=$(echo -n "$benzersiz_boyut_listesi" |  awk 'NF&&!a[$0]++{c++} END{print c+0}' )
+if [ "$unique_sizes_count" -eq 0 ]; then
+    echo "HATA: Disk boyut bilgileri alinamadi !!! "
+    errormsg
+fi
 
 # 4. Karsilastirma Sonucu ve Uyari Ekrani
 if [ "$unique_sizes_count" -gt 1 ]; then
-    echo "UYARI: Disk boyutları birbirinden farkli !!! "
+    echo "UYARI: Disk boyutlari birbirinden farkli !!! "
     printit 30
     for disk in "${girilen_diskler[@]}"; do
         echo "$disk boyutu: ${disk_gb_boyutlari[$disk]}"
@@ -4037,7 +4092,8 @@ sleep 2
 
 for pvdskdev in ${stripedisks[@]}; do
 stripe_pv_checks "$pvdskdev"
-pvcreatex 
+pvccheck
+[ -z "$pvc" ] && pvcreatex
 #### striped VG extend ####
 vgextendx "$vgx" "$devdisk" && errchk $? "vgextend"
 done
@@ -4132,11 +4188,12 @@ fi
 
 
 #### 3. VG kontrolu ####
-vg_tmp_x=$(vgs "$vgx" -o+lv_layout,stripes 2>/dev/null)
+## LV olmayan VG lerde lv_layout alani bos dondugu icin varlik kontrolu sade vgs ile yapilir
+vg_tmp_x=$(vgs "$vgx" 2>/dev/null)
 if [[ -z "$vg_tmp_x" ]] ; then
 if [[ "$lastp" = "ext" ]] ; then
 echo "[$vgx] isminde gecerli bir [VG] bulunamadi !! "
-echo "[striped] [VG] extend islemleri icin gecerli bir [VG] bilgisi girilmelidir !!! "
+echo "[$lvm_mode] [VG] extend islemleri icin gecerli bir [VG] bilgisi girilmelidir !!! "
 sleep 1
 errormsg
 fi
@@ -4182,8 +4239,9 @@ striped_ext=0
 case "$lastp" in
 ext)
 vglayout=$(vgs "$vgx" -o+lv_layout|awk 'NR>1{print $NF;exit}')
-if [[ "$vglayout" != "striped" ]] ; then
-echo "[vgx] VG bilgisi [striped] layout yapida gorunmuyor !! "
+## striped -> "striped" , raid1 -> "raid,raid1"
+if [[ "$vglayout" != "$lvm_mode" ]] && [[ "$vglayout" != *",$lvm_mode" ]] ; then
+echo "[$vgx] VG bilgisi [$lvm_mode] layout yapida gorunmuyor !! "
 sleep 1
 [[ ! -z "$vglayout" ]] && echo "[VG-$vglayout]"
 errormsg
@@ -4191,10 +4249,12 @@ fi
 
 ## VG-striped stripe sayisi
 pvsc=$(lvs -o+lv_layout,stripes|awk -v a="$vgx" 'a==$2{print $NF;exit}')
+## raid1 : leg (rimage) sayisi
+[[ "$lvm_mode" == "raid1" ]] && pvsc=$(raid1_legs)
 
 if [[ $pvsc -ne $stripe_pvsc ]] ; then
 echo
-echo "-> [$vgx] icindeki stripe disk sayisi [$pvsc] ile girilen toplam disk sayisi [$stripe_pvsc] esit olmalidir ... !! [FAIL] "
+echo "-> [$vgx] icindeki [$lvm_mode] disk(leg/stripe) sayisi [$pvsc] ile girilen toplam disk sayisi [$stripe_pvsc] esit olmalidir ... !! [FAIL] "
 errormsg
 fi
 
@@ -4207,7 +4267,7 @@ if [[ "$pvlayout" == "unknown" ]] ; then
 pv_stripe_vgx=$(pvdisplay "$pvdskdev" 2>/dev/null|awk '/VG Name/{print $3}')
 if [ ! -z "$pv_stripe_vgx" ] ; then
 echo "[$pvdskdev] diski uzerinde [$pv_stripe_vgx] isminde tanimli bir [VG] bulunuyor !! "
-[[ "$vglayout" != "$pv_stripe_vgx" ]] && errormsg
+[[ "$vgx" != "$pv_stripe_vgx" ]] && errormsg
 else
 pvlayout_unknown=1
 striped_ext=1
@@ -4231,7 +4291,7 @@ done
 
 new)
 if [[ $stripe_pvsc -lt 2 ]] ; then
-[[ "$lastp" == "new" ]] && echo "[striped] yapida bir [VG] olusturulmasi icin en az x2 disk gereklidir [FAIL] " && echo " Mevcut disk sayisi -> $stripe_pvsc "
+[[ "$lastp" == "new" ]] && echo "[$lvm_mode] yapida bir [VG] olusturulmasi icin en az x2 disk gereklidir [FAIL] " && echo " Mevcut disk sayisi -> $stripe_pvsc "
 errormsg
 fi
 
@@ -4320,13 +4380,154 @@ sleep 2
 Stripe_Size=128  ## 128KB
 stripepvc=${#stripedisks[@]}
 if [ -z "$size" ] ; then
-lvcreate -l +100%FREE -i ${stripepvc} -I "${Stripe_Size}" -n $lvx $vgx ; errchk $? "lvcreate"
+lvcreate -l 100%FREE -i ${stripepvc} -I "${Stripe_Size}" -n $lvx $vgx ; errchk $? "lvcreate"
 else
 lvcreate -i ${stripepvc} -I "${Stripe_Size}" -L "${sizec}" -n $lvx $vgx ; errchk $? "lvcreate"
 fi
 
 ## Stripe LV Create
 devmapperchk;
+####
+fschk_p_wait=3
+fschck_limit $fschk_p_wait
+
+fschk_new "$fst"
+fstchk "$fst"
+formatx "$fst"
+
+mountx
+sleep 1
+}
+
+
+#### RAID1 ####
+raid1_legs() {
+## LV icindeki rimage (leg) sayisi
+lvs -a --noheadings -o lv_name "$vgx" 2>/dev/null|tr -d ' []'|grep -c "^${lvx}_rimage_[0-9]\+$"
+}
+
+
+raid1_sync_info() {
+echo
+printit 40
+echo "[raid1] senkronizasyon durumu (arka planda devam eder, LV kullanilabilir durumdadir) : "
+printit 40
+lvs -a -o lv_name,lv_size,copy_percent,devices "$vgx" 2>/dev/null
+printit 40
+echo "-> Takip icin : watch -n 10 'lvs -a -o lv_name,lv_size,copy_percent,devices $vgx' "
+printit 40
+echo
+sleep 2
+}
+
+
+raid1_ext() {
+printit 20
+echo "-> [VG] Disk Layout [raid1] olarak tespit edildi .. "
+echo
+sleep 2
+
+devmapperchk;
+
+echo "-> [raid1] yapida [VG] extend islemleri icin kullanilacak diskler : [ ${stripedisks[*]} ] "
+echo "->> [$vgx-$lvx] x$pvsc leg : her leg yeni alanini farkli bir diskten alacaktir .. "
+printit 30
+sleep 2
+
+for pvdskdev in "${stripedisks[@]}"; do
+echo
+printit 40
+echo "[$pvdskdev] diski kontrol ediliyor ... "
+printit 40
+stripecheck "$pvdskdev"
+done
+
+for pvdskdev in "${stripedisks[@]}"; do
+stripe_pv_checks "$pvdskdev"
+done
+
+echo
+echo "Guvenlik icin diskler son 1 kez daha kontrol ediliyor ... "
+sleep 2
+
+for pvdskdev in "${stripedisks[@]}"; do
+stripe_pv_checks "$pvdskdev"
+pvccheck
+[ -z "$pvc" ] && pvcreatex
+#### raid1 VG extend ####
+vgextendx "$vgx" "$devdisk"
+done
+
+#### raid1 LV extend ####
+lvextendx "ext" "striped"
+sleep 2
+raid1_sync_info
+
+###islem sonrasi filesystem islemleri
+fschk "$lvmmapperdev" "ext" && [ "$fst" != "NULL" ] && resizepck "$fst" && resizefsx
+}
+
+
+raid1_new() {
+printit 30
+echo
+echo "-> [raid1] yapida [VG] olusturabilmek icin kullanilacak diskler : [ ${stripedisks[*]} ] "
+echo
+printit 30
+sleep 1
+
+raid_devdisks=()
+for pvdskdev in "${stripedisks[@]}"; do
+stripe_pv_checks "$pvdskdev"
+raid_devdisks+=("/dev/${pvdskdev}")
+done
+
+if [ ! -z "$vgx" ] ; then
+vgnamechk "$vgx"
+vg_name_check "$vgx"
+else
+echo "[VG] bilgisi bulunamadi !! "
+errormsg
+fi
+
+if [ ! -z "$lvx" ] ; then
+lvxnamechk "$lvx"
+lv_name_check "$lvx"
+else
+echo "[LV] bilgisi bulunamadi !! "
+errormsg
+fi
+
+##VG create
+vgcreate "$vgx" "${raid_devdisks[@]}" ; errchk $? "vgcreate"
+
+raid_legs=${#stripedisks[@]}
+raid_mirrors=$((raid_legs-1))
+echo
+printit 30
+echo "->> [raid1] x$raid_legs leg ( -m $raid_mirrors ) olarak olusturulacak .. "
+printit 30
+echo -e "[lvcreate] islemini kesmek icin 'Ctrl-C' tuslarini kullanabilirsiniz !! \n"
+sleep 3
+
+##LV create
+if [ -z "$size" ] ; then
+## her leg icin 1 extent rmeta (metadata) ayrilir
+free_pe=$(vgs --noheadings -o vg_free_count "$vgx" 2>/dev/null|tr -d ' ')
+[ -z "$free_pe" ] && free_pe=0
+raid_pe=$(( free_pe / raid_legs - 1 ))
+if [ "$raid_pe" -lt 1 ] ; then
+echo "[raid1] LV icin yeterli Free extent bulunamadi !! [ free_pe=$free_pe ] "
+errormsg
+fi
+lvcreate --type raid1 -m ${raid_mirrors} -l ${raid_pe} -n "$lvx" "$vgx" ; errchk $? "lvcreate-raid1"
+else
+lvcreate --type raid1 -m ${raid_mirrors} -L "${sizec}" -n "$lvx" "$vgx" ; errchk $? "lvcreate-raid1"
+fi
+
+devmapperchk;
+raid1_sync_info
+
 ####
 fschk_p_wait=3
 fschck_limit $fschk_p_wait
@@ -4390,17 +4591,22 @@ issize $@
 stripe_param=0
 ## [striped] parametresi girilmesi zorunlu !!
 is_stripe=$(stripe_check $@)
-if [[ "$is_stripe" == "[s]triped" ]] ; then 
-echo "-> [striped] parametresi tespit edildi [OK] "
+## --striped : '-' ile baslayan VG/LV ismi olamadigi icin VG/LV ismiyle cakismaz, shell glob a da takilmaz.
+## --raid1  : ayni sekilde VG/LV ismiyle cakismaz.
+lvm_mode=""
+[[ "$is_stripe" == "--striped" ]] && lvm_mode="striped"
+[[ "$is_stripe" == "--raid1" ]] && lvm_mode="raid1"
+if [[ ! -z "$lvm_mode" ]] ; then
+echo "-> [--$lvm_mode] parametresi tespit edildi [OK] "
 echo
 printit 40
 sleep 1
-echo "[striped] [VG] islemleri icin Disk bilgileri kontrol ediliiyor ... "
+echo "[$lvm_mode] [VG] islemleri icin Disk bilgileri kontrol ediliyor ... "
 printit 40
 stripedisks_create $@
 stripe_vg_search $@
 stripe_param=1
-echo "[striped] parametresi icin [VG-Striped] islemleri yapilacak ... "
+echo "[$lvm_mode] parametresi icin [VG-$lvm_mode] islemleri yapilacak ... "
 fi
 }
 
@@ -4467,6 +4673,12 @@ printit 50
 [[ "$pvlayout" = "unknown" ]] && echo "[$disk_layout_dev] disk alaninin tamami kullanilmamis olabilir !! "
 fi
 
+## raid/mirror LV ler PV uzerinde gizli (rimage/mimage) linear segment olarak gorundugu icin VG uzerinden kontrol edilir
+if [[ ! -z "$vgx_layout" ]] ; then
+vgrm_layout=$(lvs --noheadings -o lv_layout "$vgx_layout" 2>/dev/null|tr -d ' '|grep -E 'raid|mirror'|head -1|awk -F, '{print $NF}')
+[[ ! -z "$vgrm_layout" ]] && pvlayout="$vgrm_layout"
+fi
+
 ###
 vg_empty=$(pvs "${disk_layout_dev}" -o+lv_layout,stripes 2>/dev/null|awk 'NR>1{if($2=="lvm2")print "OK"}')
 if [[ ! -z "$vg_empty" ]] ; then
@@ -4489,7 +4701,7 @@ vgsfchk=$(vgs "$vgx" 2>/dev/null)
 if [[ -z "$vgsfchk" ]] ; then
 if [[ "$lastp" == "ext" ]] ; then
 [[ "$pvlayout" == "linear" ]] && echo "->> [$vgx] isminde Linear yapida aktif bir [VG] bulunamadi [FAIL] " && sleep 1
-if [[ "$vgx" == "ext" ]] && [[ "$vgx" == "new" ]] ; then
+if [[ "$vgx" == "ext" ]] || [[ "$vgx" == "new" ]] ; then
 echo "[VG] bilgisi olarak [$vgx] degeri kullanilamaz !! "
 errormsg
 fi
@@ -4582,11 +4794,11 @@ done
 
 ## Stripe layout ext islemleri
 if [[ $striped_ext -eq 1 ]] ; then
-echo "[$vgx_striped] *[VG-striped] yapida [ x$stripe_pvsc ] konfigurasyonda olusturulmus gorunuyor ... "
+echo "[$vgx_striped] *[VG-$lvm_mode] yapida [ x$stripe_pvsc ] konfigurasyonda olusturulmus gorunuyor ... "
 sleep 1
 
 if [[ "$lastp" == "ext" ]] ; then
-echo "-> [striped] yapida [$vgx] icin [VG] extend islemleri gerceklestirilecektir ... "
+echo "-> [$lvm_mode] yapida [$vgx] icin [VG] extend islemleri gerceklestirilecektir ... "
 sleep 2
 vgx_striped=$vgx
 [[ -z "$lvx" ]] && lvx_striped=$(lvs -o+lv_layout,stripes|awk -v a="$vgx_striped" 'a==$2{print $1;exit}') && lvx="$lvx_striped"
@@ -4602,8 +4814,12 @@ errormsg
 fi
 fi
 
-#### stripe extend ####
+#### stripe / raid1 extend ####
+if [[ "$lvm_mode" == "raid1" ]] ; then
+raid1_ext $@;
+else
 stripe_ext $@;
+fi
 
 fi
 
@@ -4614,7 +4830,7 @@ fi
 if [[ "$lastp" == "new" ]] ; then
 printit 30
 echo
-echo "-> [striped] yapida yeni bir [VG] create islemleri gerceklestirilecektir ... "
+echo "-> [$lvm_mode] yapida yeni bir [VG] create islemleri gerceklestirilecektir ... "
 sleep 2
 ## 'striped' isiminde bir LV bilgisi olusturulma ihtimaline karsilik 1 onceki parametrenin Disk Device olmamasi lazim !!
 ## Bunun yerine [linear] layout [VG] lar icin yeni bir VG ismi belirtilmis olmasi gerekiyor..
@@ -4622,7 +4838,11 @@ sleep 2
 echo "[VG] bilgisi olarak [$vgx] kullanilacak !!! "
 printit 30
 if [[ ! -b "/dev/$vgx" ]] ; then
+if [[ "$lvm_mode" == "raid1" ]] ; then
+raid1_new $@;
+else
 stripe_new $@;
+fi
 fi
 fi
 
@@ -4630,7 +4850,7 @@ fi
 
 
 if [[ $stripe_param -ne 1 ]] ; then
-echo "[striped] parametresi bulunamadi !! "
+echo "[--striped / --raid1] parametresi bulunamadi, [linear] islemlere devam ediliyor .. "
 echo
 printit 30
 #firstcheck "$1"
